@@ -5,7 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent
 LIMIT=3_000_000
-KEYS={'apps','extras','inputs','cards','cameras','calendars','haUrl','weather','outside','tvEntity','dimMinutes','catalog','icons','token','clearToken'}
+KEYS={'apps','extras','inputs','cards','roomCards','cameras','calendars','wasteDate','wasteDays','haUrl','weather','outside','tvEntity','dimMinutes','catalog','icons','token','clearToken'}
 def private_ip(value):
     ip=ipaddress.IPv4Address(str(value))
     if not any(ip in ipaddress.IPv4Network(n) for n in ('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16','169.254.0.0/16')):
@@ -127,19 +127,20 @@ class Session:
             if self.peer and self.now()<=self.expires:raise PermissionError('Nejprve odpoj stávající TV.')
             self.reset()
             nonce=secrets.token_hex(24)
+            self.code=secrets.token_hex(24);self.expires=self.now()+300
             self.reverse={'host':private_ip(host),'nonce':nonce,'offered':False,'pin':None,'attempts':0,'error':''}
             return nonce
     def offer(self,body,peer):
         with self.lock:
             self.alive();r=self.reverse
-            if not r or r['host']!=peer or body.get('nonce')!=r['nonce'] or (r['attempts']>=5 and not r['pin']):raise PermissionError('Párování vypršelo nebo není povoleno.')
+            if not r or r['host']!=peer or body.get('nonce')!=r['nonce'] or (r['attempts']>=3 and not r['pin']):raise PermissionError('Párování vypršelo nebo není povoleno.')
             r['offered']=True
             return {'ok':True,'pin':r['pin'],'code':self.code if r['pin'] else None}
     def confirm(self,pin):
         with self.lock:
             self.alive();r=self.reverse
-            if not r or not r['offered'] or r['pin'] or r['attempts']>=5 or self.peer:raise PermissionError('TV ještě nečeká na kód, nebo již probíhá ověření.')
-            if not isinstance(pin,str) or len(pin)!=8 or not pin.isascii() or not pin.isdigit():raise ValueError('Zadej 8 číslic z TV.')
+            if not r or not r['offered'] or r['pin'] or r['attempts']>=3 or self.peer:raise PermissionError('TV ještě nečeká na kód, nebo již probíhá ověření.')
+            if not isinstance(pin,str) or len(pin)!=4 or not pin.isascii() or not pin.isdigit():raise ValueError('Zadej 4 číslice z TV.')
             r['pin']=pin;r['error']='';r['attempts']+=1
             return {'ok':True}
     def reject(self,body,peer):

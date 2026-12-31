@@ -1,14 +1,14 @@
-# MyHome TV 0.1.4
+# MyHome TV 0.1.5
 
 Samostatný český launcher pro LG webOS TV, zejména LG 60UP80003LR (webOS 6.6.0-21, ARMv7).
 Nejde o přepis LG Home, firmware ani Home Helperu. Balíček je webová aplikace bez nativních binárek (Architecture: all), bez rootu, bez externího serveru a bez internetových knihoven. Home Assistant je volitelný.
 
-**Stav:** testovací vydání 0.1.4. Verze 0.1.3 (soukromá sestava s ikonami) a opravené ruční párování 0.1.2 byly ověřeny na cílové TV; nové funkce se musí ověřit na zařízení. Stav aplikací a volání HA jsou otestovány simulací; fyzická TV, skutečný HA, kompatibilita IPK s konkrétním firmwarem a skutečné ovládání Magic Remote se musí ověřit na zařízení. Nepředpokládejte, že jsou nainstalovány všechny streamovací služby.
+**Stav:** testovací vydání 0.1.5. Verze 0.1.3 (soukromá sestava s ikonami) a opravené ruční párování 0.1.2 byly ověřeny na cílové TV; nové funkce se musí ověřit na zařízení. Stav aplikací a volání HA jsou otestovány simulací; fyzická TV, skutečný HA, kompatibilita IPK s konkrétním firmwarem a skutečné ovládání Magic Remote se musí ověřit na zařízení. Nepředpokládejte, že jsou nainstalovány všechny streamovací služby.
 
 ## Rychlá instalace
 
 1. V běžícím Developer Mode otevřete webOS Dev Manager na PC.
-2. Vyberte televizi a nainstalujte `cz.macikm.myhometv_0.1.4_all.ipk` (Install / lokální soubor). Aplikaci otevřete ze seznamu aplikací.
+2. Vyberte televizi a nainstalujte `cz.macikm.myhometv_0.1.5_all.ipk` (Install / lokální soubor). Aplikaci otevřete ze seznamu aplikací.
 3. Nejdříve ověřte šipky, OK, návrat, kurzor, MyTuya a Atari 800 v Dalších aplikacích. Ověřte YouTube, Disney+ a Vstupy.
 4. V Nastavení → Aplikace zvolte Načíst aplikace z TV. Když skutečně vrátí seznam, doplní jednoznačně nalezené ID u prázdných hlavních dlaždic. Tlačítko Ověřit App ID použije oficiální getAppLoadStatus bez spouštění aplikací.
 5. Na webOS 6 může být přístup k seznamu aplikací odmítnut. V **Home Helper Settings** se pod názvy aplikací zobrazují jejich App ID. Zapište je do MyHome TV. V 0.1.1 je všech pět ID předvyplněno podle skutečné TV; všechny lze opravit. Prázdné původní položky se doplní při aktualizaci, vlastní ID se zachovají. Nastavení umožňuje také import JSON seznamu `[{"name":"Oneplay","id":"SKUTECNE.ID"}]` nebo objektu s `apps` / `launchPoints`. Používejte informace z vlastní TV, nikoli příklad doslovně.
@@ -25,7 +25,16 @@ Známé App ID:
 - Disney+: `com.disney.disneyplus-prod`
 - HDMI 1-3: `com.webos.app.hdmi1` až `com.webos.app.hdmi3` (ověřit)
 
-## PC konfigurátor 0.1.4 (Windows / Linux / macOS)
+## Nové v 0.1.5
+
+- Dlaždice mají název vlevo nahoře, doplňující údaj pod ním a aktuální hodnotu vpravo dole bez zalamování. Stav HA je v Nastavení → Home Assistant, nikoli v záhlaví.
+- Osm karet na Domů je nezávislých na až 100 kartách Domácnosti, seskupených podle pole Místnost. Bez nastavených místností se použijí původní karty.
+- Typ 3D tiskárna kombinuje senzor průběhu v procentech, volitelný stav tisku, čas a napájení. Při vypnutém napájení nezobrazuje staré procento. Tato dlaždice je pouze informační.
+- Přehled místo Kalendáře: volitelné dva senzory odpadu a události vybraných kalendářů na 14 dní.
+- Profil domácnosti: soukromá sestava může obsahovat `app/local-profile.js` s kartami, místnostmi, kamerami, kalendáři a senzory odpadu. Nastavení → Entity → Použít připravený profil domácnosti aplikaci potvrdí a uloží. Předtím ukončete PC konfigurátor, aby jeho starý snímek nepřepsal profil. Existující připojení, token, aplikace, ikony, počasí a TV entita zůstanou beze změny. Tlačítko Vrátit předchozí profil vrátí poslední původní výběr. Ve veřejném projektu je jen prázdná šablona.
+- PIN z TV má čtyři číslice; ruční režim stále osm. Ukládání nebo přechod na Domů již neukončuje relaci. Ukončení celé aplikace nebo uspání webOS může komunikaci přerušit.
+
+## PC konfigurátor 0.1.5 (Windows / Linux / macOS)
 
 Rozbalte konfigurátor, spusťte `tools/start-configurator.bat` ve Windows nebo `python3 tools/setup.py`. Pro vzdálené spuštění a SSAP inventář nainstalujte volitelnou knihovnu:
 
@@ -34,13 +43,13 @@ python -m pip install -r tools/requirements.txt
 ```
 
 1. V místním prohlížeči zadejte IPv4 adresu TV a vyberte Připojit k TV. Volitelně lze adresu uložit do LocalStorage prohlížeče.
-2. Pokud LG vyžádá povolení vzdáleného ovládání, potvrďte ho. MyHome TV dostane parametry spuštění a zobrazí osmimístný kód. Kód zadejte na PC. Kód generuje TV a ověřuje jej lokálně; konfiguraci odešle až po správném kódu. Nezadávejte kód nikomu jinému.
+2. Pokud LG vyžádá povolení vzdáleného ovládání, potvrďte ho. MyHome TV dostane parametry spuštění a zobrazí čtyřmístný PIN. Kód zadejte na PC. Kód generuje TV a ověřuje jej lokálně; konfiguraci odešle až po správném kódu. Nezadávejte kód nikomu jinému.
 3. Pokud SSAP launch nebo předání parametrů firmware nepovolí, klikněte na Odpojit / nový kód, rozbalte Ruční připojení a v TV Nastavení → Počítač zadejte zobrazenou adresu PC a kód. Podporován je přesný Origin 6.6 `file://cz.macikm.myhometv-webos`.
 4. Nastavte aplikace, URL HA a případně token. Odešlete konfiguraci; potvrzení skutečného uložení přijde z TV. Editor zůstane otevřený a můžete ukládat opakovaně.
 5. Jakmile TV hlásí HA připojeno, klikněte na Načíst entity z Home Assistantu. TV aktualizuje seznam přes existující autentizované WebSocket spojení. Na PC se token z TV nikdy nepřenáší. Tlačítka Vybrat nabízejí hledání podle názvu i ID a filtr domény, současně lze ID psát ručně. Seznam je omezen na 2500 entit; výběr na prvních 250 výsledků dle filtru.
-6. Zůstaňte v Nastavení → Počítač během konfigurace. Odpojte se tlačítkem na TV nebo PC. Relace vyprší po 30 minutách od párování, posledního odeslání konfigurace nebo požadavku na entity; samotné automatické dotazy ji neprodlužují. Ukončete konfigurátor Ctrl+C.
+6. Relace zůstává aktivní při přechodu mezi obrazovkami MyHome TV. Odpojte se tlačítkem na TV nebo PC. Relace vyprší po 30 minutách od párování, posledního odeslání konfigurace nebo požadavku na entity; samotné automatické dotazy ji neprodlužují. Ukončete konfigurátor Ctrl+C.
 
-Párování z PC využívá SSAP přes WSS a lokální samopodepsaný certifikát televize bez ověření proti veřejné CA. Počáteční kód má platnost 10 minut, nejvýše 5 chybných PIN pokusů v obráceném režimu; běžná relace je vázána na IP a náhodný kód. PC UI je přístupné pouze z loopbacku. Konfigurace a nové tokeny jsou v RAM; existující token se neposílá z TV ani při potvrzení uložení. HTTP přenos není šifrovaný, používejte pouze důvěryhodnou lokální síť; citlivý token lze zadat přímo na TV. Žádné změny HA ani Home Helperu nejsou potřeba. Funkce vzdáleného spuštění a vzhled PC editoru ještě vyžadují praktické ověření na cílové TV.
+Párování z PC využívá SSAP přes WSS a lokální samopodepsaný certifikát televize bez ověření proti veřejné CA. Čtyřmístný PIN v obráceném režimu platí 5 minut a dovoluje nejvýše 3 chybné pokusy; následná relace používá samostatný náhodný 192bitový klíč a je vázána na IP. Ruční režim používá původní osmimístný kód s desetiminutovou platností. PC UI je přístupné pouze z loopbacku. Konfigurace a nové tokeny jsou v RAM; existující token se neposílá z TV ani při potvrzení uložení. HTTP přenos není šifrovaný, používejte pouze důvěryhodnou lokální síť; citlivý token lze zadat přímo na TV. Žádné změny HA ani Home Helperu nejsou potřeba. Funkce vzdáleného spuštění a vzhled PC editoru ještě vyžadují praktické ověření na cílové TV.
 
 ## Opravy pro LG webOS 6 (0.1.2)
 

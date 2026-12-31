@@ -56,7 +56,7 @@ with sync_playwright() as p:
     page.locator('[data-card="0"]').click()
     page.get_by_role('button',name='Nastavit teplotu').click();page.wait_for_timeout(100)
     assert page.evaluate("calls.some(c=>c.type==='call_service'&&c.domain==='climate'&&c.service==='set_temperature')")
-    page.get_by_role('button',name='Kalendář').click();page.get_by_text('Svoz odpadu',exact=True).wait_for()
+    page.get_by_role('button',name='Přehled').click();page.get_by_text('Svoz odpadu',exact=True).wait_for()
     page.get_by_role('button',name='Kamery').click();assert page.locator('.camera-card').count()==4
     page.get_by_role('button',name='Domů',exact=False).last.click()
     page.reload();page.wait_for_timeout(300)

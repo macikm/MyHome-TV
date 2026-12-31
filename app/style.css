@@ -18,3 +18,16 @@ nav{display:flex;justify-content:space-between;border-top:1px solid #354450;padd
 .field-wrap{display:flex;align-items:flex-end;min-width:0;margin-bottom:16px}.field-wrap .field{flex:1;min-width:0;margin-bottom:0}.field-wrap .pick{font-size:19px;margin-left:8px;align-self:flex-end;height:58px;padding:12px 14px;text-align:center}.editrow .field-wrap{margin-bottom:9px}.editrow .field-wrap button{margin-bottom:0}
 .picker{position:absolute;inset:0;background:rgba(4,12,18,.85);z-index:5;display:flex;align-items:center;justify-content:center}.picker-panel{width:1280px;height:850px;padding:36px 44px;background:#1a2c39;border:2px solid #486878;border-radius:22px;display:flex;flex-direction:column}.picker-panel input{background:#10222e;border:2px solid #58727e;padding:15px;border-radius:10px;font-size:26px;margin-bottom:22px}.picker-results{overflow:auto;display:grid;grid-template-columns:1fr 1fr;grid-gap:12px;align-content:start;padding:7px}.picker-results .rowitem{min-height:84px}
 .app-icon{width:80px;height:80px;object-fit:contain;flex-shrink:0;margin-right:22px;border-radius:12px}.app.has-icon{font-size:30px}
+
+/* 0.1.5: stable label / target / value layout on TV, even with long states. */
+#connection{display:none}
+.tile{height:142px;min-height:142px;display:block;text-align:left;padding:15px 20px;overflow:hidden}
+.tile .label{display:block;position:absolute;top:15px;left:20px;right:20px;margin:0;font-size:20px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .sub{display:block;position:absolute;top:43px;left:20px;right:20px;margin:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile strong{position:absolute;right:20px;bottom:15px;left:20px;max-width:none;text-align:right;font-size:34px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+.tile.printer strong{bottom:25px}
+.tile .progress{position:absolute;left:20px;right:20px;bottom:12px;height:7px;border-radius:4px;background:#142b36;overflow:hidden}
+.tile .progress-fill{display:block;height:100%;background:#75e4c2;border-radius:4px}
+.room-tabs{flex-wrap:wrap;margin-bottom:20px}
+.overview-card{padding:22px;border:1px solid #3c5260;border-radius:12px;background:#203744;margin-bottom:24px}
+.overview-card strong{font-size:32px}

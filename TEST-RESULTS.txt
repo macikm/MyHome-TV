@@ -1,9 +1,8 @@
-MyHome TV 0.1.4 - 31.12.2026
-PASS: Node.js core + TV protocol simulations (18 tests)
-PASS: Python setup/session/HTTP API (8 tests, including reverse flow with simulated SSAP launch)
-PASS: shell icon import using mock Home Helper data
-PASS: reproducible IPK archive and descriptors
-PASS: JavaScript syntax checks
-NOT RUN: Playwright GUI smoke - browser executable missing from environment.
-NOT TESTED: actual LG webOS 6.6 SSAP launch/parameters, on-device reverse pairing, HA and Magic Remote.
-Existing manual pairing and bitmap icons were confirmed by the owner on version 0.1.3.
+MyHome TV 0.1.5 - 31.12.2026
+PASS: Node.js core / TV protocol simulations (22 tests)
+PASS: Python setup/session/HTTP API (9 tests)
+PASS: shell icon import with mocked Home Helper
+PASS: reproducible IPK and descriptors
+PASS: syntax checks
+NOT RUN: Playwright GUI smoke (browser executable missing).
+NOT TESTED: physical LG 6.6 visual layout, Magic Remote, background/power behavior, HA live use.

@@ -28,9 +28,9 @@ class SessionTests(unittest.TestCase):
         self.assertIsNone(s.offer({'nonce':nonce},peer)['pin'])
         self.assertNotIn('nonce',s.local()['reverse'])
         with self.assertRaises(PermissionError):s.pair({'code':s.code,'config':{}},peer)
-        s.confirm('11111111');self.assertEqual(s.offer({'nonce':nonce},peer)['pin'],'11111111')
+        s.confirm('1111');self.assertEqual(s.offer({'nonce':nonce},peer)['pin'],'1111')
         s.reject({'nonce':nonce},peer);self.assertIsNone(s.offer({'nonce':nonce},peer)['pin'])
-        s.confirm('22222222');offer=s.offer({'nonce':nonce},peer)
+        s.confirm('2222');offer=s.offer({'nonce':nonce},peer)
         s.pair({'nonce':nonce,'code':offer['code'],'config':{'token':'secret'}},peer)
         self.assertTrue(s.local()['paired']);self.assertNotIn('token',s.local()['config'])
     def test_http_reverse_flow(self):
@@ -51,9 +51,9 @@ class SessionTests(unittest.TestCase):
             nonce=params['nonce']
             self.assertEqual(params['url'],tv)
             self.assertIsNone(post(tv,'/tv/offer',{'nonce':nonce},origin)['pin'])
-            post(pc,'/api/confirm',{'pin':'12345678'})
+            post(pc,'/api/confirm',{'pin':'1234'})
             offer=post(tv,'/tv/offer',{'nonce':nonce},origin)
-            self.assertEqual(offer['pin'],'12345678')
+            self.assertEqual(offer['pin'],'1234')
             code=offer['code']
             post(tv,'/tv/pair',{'nonce':nonce,'code':code,'config':{'token':'SECRET'}},origin)
             for name in ('one','two'):
@@ -66,6 +66,17 @@ class SessionTests(unittest.TestCase):
             post(tv,'/tv/entities',{'code':code,'refresh':rid,'entities':[{'id':'light.room','name':'Lustr'}]},origin)
             self.assertEqual(s.local()['entities'][0]['name'],'Lustr')
         finally:server.shutdown();server.server_close()
+    def test_reverse_pin_limit(self):
+        clock=[0];s=m.Session(lambda:clock[0]);peer='192.168.1.2';nonce=s.start_reverse(peer)
+        self.assertEqual(len(s.code),48)
+        s.offer({'nonce':nonce},peer)
+        with self.assertRaises(ValueError):s.confirm('12345678')
+        for _ in range(3):
+            s.confirm('1234');s.reject({'nonce':nonce},peer)
+        with self.assertRaises(PermissionError):s.confirm('1234')
+        with self.assertRaises(PermissionError):s.offer({'nonce':nonce},peer)
+        nonce=s.start_reverse(peer);clock[0]=301
+        with self.assertRaises(PermissionError):s.offer({'nonce':nonce},peer)
     def test_idle_limit(self):
         clock=[0];s=m.Session(lambda:clock[0]);peer='192.168.1.2';code=s.code
         s.pair({'code':code,'config':{}},peer)

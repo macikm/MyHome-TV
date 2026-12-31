@@ -35,3 +35,23 @@ test('XHR network error falls back to simple Fetch',async()=>{
  global.XMLHttpRequest=class{open(){}setRequestHeader(){}send(){this.status=0;this.onerror();}};
  const old=global.fetch;global.fetch=async (url,opt)=>{assert.equal(opt.headers['Content-Type'],'text/plain;charset=UTF-8');return{status:200,text:async()=>'{"ok":true}'};};try{assert.deepEqual(await C.pcRequest('http://10.0.0.50/tv/pair',{}),{ok:true});}finally{delete global.XMLHttpRequest;global.fetch=old;}
 });
+
+test('private profile preserves HA credentials, media and icon settings',()=>{
+ const c=C.normalize({haUrl:'https://ha.example.test',token:'secret',weather:'weather.home',apps:[{id:'my.app',name:'A'}],icons:{'my.app':'data:image/png;base64,AAAA'}});
+ const p=C.applyProfile(c,{cards:[{name:'Tisk',id:'sensor.print',kind:'printer',powerId:'switch.power',statusId:'sensor.status',timeId:'sensor.remaining'}],roomCards:[{name:'Lamp',id:'light.room',room:'Pracovna',kind:'toggle'}],wasteDate:'sensor.waste',token:'wrong',haUrl:'http://evil.test',apps:[]});
+ assert.equal(p.token,'secret');assert.equal(p.haUrl,c.haUrl);assert.equal(p.weather,c.weather);assert.deepEqual(p.apps,c.apps);assert.deepEqual(p.icons,c.icons);
+ assert.equal(p.cards[0].powerId,'switch.power');assert.equal(p.roomCards[0].room,'Pracovna');assert.equal(p.wasteDate,'sensor.waste');
+ assert.deepEqual(C.roomGroups([{room:'A'},{room:'B'},{room:'A'},{}]),['A','B','Ostatní']);
+});
+test('printer display: progress and status, no stale percentage with power off or offline',()=>{
+ const c={id:'sensor.print',kind:'printer',powerId:'switch.power',statusId:'sensor.status',timeId:'sensor.remaining'};
+ const states={'sensor.print':{state:'68',attributes:{}},'switch.power':{state:'on'},'sensor.status':{state:'running',attributes:{}},'sensor.remaining':{state:'12',attributes:{unit_of_measurement:'min'}}};
+ assert.equal(C.cardDisplay(c,states,true).value,'68 %');assert.equal(C.cardDisplay(c,states,true).progress,68);
+ states['switch.power'].state='off';assert.equal(C.cardDisplay(c,states,true).value,'Vypnuto');assert.equal(C.cardDisplay(c,states,true).progress,undefined);
+ states['switch.power'].state='on';states['sensor.print'].state='unavailable';assert.equal(C.cardDisplay(c,states,true).value,'Nedostupné');
+ assert.equal(C.cardDisplay(c,states,false).value,'HA offline');
+});
+test('thermostat tile reports current and target separately',()=>{
+ const d=C.cardDisplay({id:'climate.test',kind:'temperature'},{'climate.test':{entity_id:'climate.test',state:'heat',attributes:{current_temperature:21.8,temperature:22}}},true);
+ assert.equal(d.value,'21,8 °C');assert.equal(d.sub,'Cíl 22 °C');
+});
