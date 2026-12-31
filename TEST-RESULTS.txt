@@ -1,23 +1,32 @@
-✔ valid settings and default Czech apps (0.930536ms)
-✔ URL and ID validation (0.689196ms)
-✔ HA service targets only known domains (0.72513ms)
-✔ state formatting and no false on status (0.236241ms)
-✔ directional selection (0.189732ms)
-✔ app matching accents, ambiguities (0.35576ms)
-✔ Luna launch and errors (0.688506ms)
-✔ HA auth, request/response, events and disconnect (1.036113ms)
-✔ connection rejects invalid token and stops without retries (0.278515ms)
-✔ failed service and offline requests cannot report success (0.384222ms)
-ℹ tests 10
+✔ valid settings and default Czech apps (0.988171ms)
+✔ URL and ID validation (0.643148ms)
+✔ HA service targets only known domains (0.795074ms)
+✔ state formatting and no false on status (0.236732ms)
+✔ directional selection (0.191536ms)
+✔ app matching accents, ambiguities (0.38947ms)
+✔ Luna launch and errors (0.632833ms)
+✔ HA auth, request/response, events and disconnect (0.804669ms)
+✔ connection rejects invalid token and stops without retries (0.28203ms)
+✔ failed service and offline requests cannot report success (0.376661ms)
+✔ 0.1.1 migration initializes checked app IDs without overwriting custom values (0.395129ms)
+✔ PC config preserves existing token and permits explicit disconnect; sanitize icons (0.780172ms)
+✔ PC host validation rejects public or deceptive names (2.015325ms)
+✔ Home Helper list and icon via its own exposed service (0.73188ms)
+ℹ tests 14
 ℹ suites 0
-ℹ pass 10
+ℹ pass 14
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 169.334462
-/tmp/tmp0i2f_8hs/cz.macikm.myhometv_0.1.0_all.ipk f74e8cee5e1abdc1f165000da03c9a916f91cee2b50fe0c9bf289b9a0c9e9913
-/tmp/tmp0i2f_8hs/cz.macikm.myhometv_0.1.0_all.ipk f74e8cee5e1abdc1f165000da03c9a916f91cee2b50fe0c9bf289b9a0c9e9913
-IPK structure, descriptors and reproducible build OK: f74e8cee5e1abdc1f165000da03c9a916f91cee2b50fe0c9bf289b9a0c9e9913
+ℹ duration_ms 153.706859
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.511s
+
+OK
+/tmp/tmpedv8pv7t/cz.macikm.myhometv_0.1.1_all.ipk a948cadca8f88c50296d309c56ab75cf9ab438a44f0e7b3a98842ce9d7ad78cb
+/tmp/tmpedv8pv7t/cz.macikm.myhometv_0.1.1_all.ipk a948cadca8f88c50296d309c56ab75cf9ab438a44f0e7b3a98842ce9d7ad78cb
+IPK structure, descriptors and reproducible build OK: a948cadca8f88c50296d309c56ab75cf9ab438a44f0e7b3a98842ce9d7ad78cb
 Browser smoke: not run, Chromium executable unavailable.
-Physical TV / HA: not tested.
+Physical TV / HA: 0.1.0 launched; 0.1.1 hardware not tested.

@@ -10,7 +10,7 @@ with sync_playwright() as p:
     page.add_init_script("""
     window.calls=[];
     window.PalmServiceBridge=class{
-      call(uri,json){window.calls.push({uri,data:JSON.parse(json)});const result=uri.endsWith('listApps')?{returnValue:true,apps:[{id:'oneplay.test',title:'Oneplay'},{id:'sky.test',title:'SkyShowtime'},{id:'ct.test',title:'iVysílání'}]}:{returnValue:true};setTimeout(()=>this.onservicecallback(JSON.stringify(result)),0);}
+      call(uri,json){window.calls.push({uri,data:JSON.parse(json)});const result=uri.endsWith('listApps')?{returnValue:true,apps:[{id:'voyo.cz',title:'Oneplay'},{id:'com.skyshowtime.tv',title:'SkyShowtime'},{id:'ivysilani.tvapp.cz',title:'iVysílání'}]}:{returnValue:true};setTimeout(()=>this.onservicecallback(JSON.stringify(result)),0);}
       cancel(){}
     };
     window.WebSocket=class{
@@ -33,7 +33,7 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Vstupy').click();page.get_by_role('button',name='HDMI 3').click();page.wait_for_timeout(50);assert page.evaluate("calls.some(c=>c.data&&c.data.id==='com.webos.app.hdmi3')")
     page.get_by_role('button',name='Nastavení',exact=False).last.click()
     page.get_by_role('button',name='Načíst aplikace z TV').click();page.wait_for_timeout(100)
-    assert page.locator('input').evaluate_all("(els)=>els.some(e=>e.value==='oneplay.test')")
+    assert page.locator('input').evaluate_all("(els)=>els.some(e=>e.value==='voyo.cz')")
     page.get_by_role('button',name='Home Assistant',exact=True).click()
     page.get_by_label('Základní URL Home Assistantu').fill('http://ha.local:8123')
     page.get_by_label('Dlouhodobý přístupový token').fill('test-token')
@@ -60,7 +60,7 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Kamery').click();assert page.locator('.camera-card').count()==4
     page.get_by_role('button',name='Domů',exact=False).last.click()
     page.reload();page.wait_for_timeout(300)
-    assert page.evaluate("JSON.parse(localStorage.getItem('myhometv.config.v1')).apps[0].id")== 'oneplay.test'
+    assert page.evaluate("JSON.parse(localStorage.getItem('myhometv.config.v1')).apps[0].id")== 'voyo.cz'
     assert page.locator('#connection').inner_text().endswith('připojeno')
     assert not errors,errors
     # Preview actual pristine screen without invented HA values.

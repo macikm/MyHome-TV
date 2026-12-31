@@ -1,26 +1,54 @@
-# MyHome TV 0.1.0
+# MyHome TV 0.1.1
 
 Samostatný český launcher pro LG webOS TV, zejména LG 60UP80003LR (webOS 6.6.0-21, ARMv7).
 Nejde o přepis LG Home, firmware ani Home Helperu. Balíček je webová aplikace bez nativních binárek (Architecture: all), bez rootu, bez externího serveru a bez internetových knihoven. Home Assistant je volitelný.
 
-**Stav:** první testovací vydání. Stav aplikací a volání HA jsou otestovány simulací; fyzická TV, skutečný HA, kompatibilita IPK s konkrétním firmwarem a skutečné ovládání Magic Remote se musí ověřit na zařízení. Nepředpokládejte, že jsou nainstalovány všechny streamovací služby.
+**Stav:** testovací vydání 0.1.1. Verze 0.1.0 byla spuštěna na cílové TV; nové funkce se musí ověřit na zařízení. Stav aplikací a volání HA jsou otestovány simulací; fyzická TV, skutečný HA, kompatibilita IPK s konkrétním firmwarem a skutečné ovládání Magic Remote se musí ověřit na zařízení. Nepředpokládejte, že jsou nainstalovány všechny streamovací služby.
 
 ## Rychlá instalace
 
 1. V běžícím Developer Mode otevřete webOS Dev Manager na PC.
-2. Vyberte televizi a nainstalujte `cz.macikm.myhometv_0.1.0_all.ipk` (Install / lokální soubor). Aplikaci otevřete ze seznamu aplikací.
+2. Vyberte televizi a nainstalujte `cz.macikm.myhometv_0.1.1_all.ipk` (Install / lokální soubor). Aplikaci otevřete ze seznamu aplikací.
 3. Nejdříve ověřte šipky, OK, návrat, kurzor, MyTuya a Atari 800 v Dalších aplikacích. Ověřte YouTube, Disney+ a Vstupy.
 4. V Nastavení → Aplikace zvolte Načíst aplikace z TV. Když skutečně vrátí seznam, doplní jednoznačně nalezené ID u prázdných hlavních dlaždic. Tlačítko Ověřit App ID použije oficiální getAppLoadStatus bez spouštění aplikací.
-5. Na webOS 6 může být přístup k seznamu aplikací odmítnut. V **Home Helper Settings** se pod názvy aplikací zobrazují jejich App ID. Zapište je do MyHome TV. Pro Oneplay, SkyShowtime a ČT iVysílání jsou ID úmyslně prázdná, neověřené identifikátory by mohly spouštět něco jiného. YouTube a Disney+ jsou předvyplněné běžné identifikátory; všechny lze opravit. Nastavení umožňuje také import JSON seznamu `[{"name":"Oneplay","id":"SKUTECNE.ID"}]` nebo objektu s `apps` / `launchPoints`. Používejte informace z vlastní TV, nikoli příklad doslovně.
+5. Na webOS 6 může být přístup k seznamu aplikací odmítnut. V **Home Helper Settings** se pod názvy aplikací zobrazují jejich App ID. Zapište je do MyHome TV. V 0.1.1 je všech pět ID předvyplněno podle skutečné TV; všechny lze opravit. Prázdné původní položky se doplní při aktualizaci, vlastní ID se zachovají. Nastavení umožňuje také import JSON seznamu `[{"name":"Oneplay","id":"SKUTECNE.ID"}]` nebo objektu s `apps` / `launchPoints`. Používejte informace z vlastní TV, nikoli příklad doslovně.
 6. Zvolte Uložit. Hlavních služeb lze mít nejvýše pět. Pořadí lze měnit tlačítky Výš / Níž, Další aplikace mají vlastní seznam. Odstranění položky neodinstaluje aplikaci z televize.
 7. Až po ověření spouštění přejděte do již funkčního **Home Helper Settings** a jako cíl tlačítka Home nastavte MyHome TV (`cz.macikm.myhometv`). Není nutné přeinstalovat Home Helper. V případě potíží použijte jeho popsaný nouzový návrat (rychlý trojitý Home) nebo jej zastavte v Settings a zvolte původní LG Home. MyHome TV se samo nepokouší přemapovat systémové tlačítko. Developer Mode ponechte aktivní. Vypršení jeho relace může odstranit sideloadované aplikace.
 
 Známé App ID:
 - MyTuya: `com.mytuya.dashboard`
 - Atari 800: `cz.macikm.atariwebos`
-- YouTube: `youtube.leanback.v4` (ověřit)
-- Disney+: `com.disney.disneyplus-prod` (ověřit)
+- Oneplay: `voyo.cz`
+- YouTube: `youtube.leanback.v4`
+- SkyShowtime: `com.skyshowtime.tv`
+- ČT iVysílání: `ivysilani.tvapp.cz`
+- Disney+: `com.disney.disneyplus-prod`
 - HDMI 1-3: `com.webos.app.hdmi1` až `com.webos.app.hdmi3` (ověřit)
+
+## Konfigurace z počítače (nové v 0.1.1)
+
+Na PC rozbalte zdrojový ZIP nebo stáhněte repozitář. Není zapotřebí Node.js ani LG SDK. Python 3.9+ stačí pro přenos konfigurace (pro SSAP je potřeba volitelná knihovna websockets).
+
+1. V PowerShellu otevřete složku projektu a spusťte:
+   ```powershell
+   py tools/setup.py
+   ```
+   Na Linuxu/macOS: `python3 tools/setup.py`. Případně otevřete v prohlížeči http://127.0.0.1:8765. Pokud Windows Firewall zobrazí dotaz, dovolte přístup pouze pro privátní domácí síť. Není třeba otevírat port na routeru.
+2. V TV otevřete Nastavení → Počítač. Zadejte IP adresu **počítače** včetně portu 8765 a osmimístný kód z webové stránky. Pokud je automaticky zobrazená adresa nesprávná (VPN, více rozhraní), použijte IPv4 domácího síťového adaptéru. TV i PC musí být na stejné dostupné LAN.
+3. Zvolte Připojit a čekat. V prohlížeči se zobrazí stávající nastavení z TV bez HA tokenu a dostupné entity (je-li HA již připojen). Změňte seznam aplikací, domácnost, HA, kamery nebo kalendář.
+4. Volitelně v sekci Aplikace a ikony zadejte IP **televize** a klikněte Načíst aplikace a ikony. Pro tento krok nainstalujte:
+   ```powershell
+   py -m pip install "websockets>=12"
+   ```
+   Na TV potvrďte párování síťového ovladače LG. Čte se pouze seznam aplikací a ikon, žádné ovládací příkazy. Ikony vrácené jen jako chráněné lokální cesty může PC cesta nedokázat načíst; v tom případě zůstane textová dlaždice. Není nutné mít HA připojen.
+5. Odeslat konfiguraci do TV. TV ji převezme a uloží. Stav přenosu ověřte **na TV**; PC potvrzuje pouze odeslání dat, ne úspěšné finální uložení. Pokud jste právě zadávali první token HA, po připojení HA vytvořte nový přenos, aby se v prohlížeči nabídly dostupné entity.
+6. Ukončete server Ctrl+C nebo zavřením konzole. Nový kód vyvolá novou relaci.
+
+Server přijímá konfiguraci pouze na loopback rozhraní PC v místním prohlížeči. Přenos do TV má náhodný osmimístný kód, desetiminutovou platnost, limit 8 chybných pokusů a je vázán na IP spárované TV. Konfigurace a nový token jsou jen v RAM a nepíší se do souboru. Existující token se z TV do PC nikdy neposílá; prázdné pole jej ponechá. Volbou Odpojit HA se odstraní token i URL. Přenos přes HTTP je **nešifrovaný**, proto výhradně v důvěryhodné lokální síti; jinak token zadejte přímo na TV. SSAP používá lokální samopodepsaný certifikát TV bez ověření proti veřejné CA, nepřipojuje se na veřejné adresy. Klíč párování se neukládá. Po použití konfigurátor vypněte.
+
+## Ikony a seznam aplikací
+
+Nastavení → Aplikace → Načíst aplikace z TV nyní nejprve zkouší číst inventář již existujícího Home Helper Settings 1.2.2 přes jeho Luna službu. Pokud to firmware umožní, načte i originální bitmapové ikony z cache helperu. Není-li služba přístupná mezi balíčky nebo pokud seznam ještě není připravený, zkouší se původní Luna API. Na webOS 6 může být přístup odmítnut u obou metod. Použijte pak SSAP přes konfigurátor na PC; při první registraci se musí povolit Network / LG Connect Apps a potvrdit dialog na TV. Ikony jsou uloženy do omezené lokální cache (PNG/JPEG/WebP, celkem maximálně cca 1,8 MB dat); neplatné a chybějící ikony mají textovou náhradu. Firmware může odmítnout přístup k některým ikonám. Neobsahujeme žádné předem zabalené ikony streamovacích služeb.
 
 ## Připojení Home Assistantu
 
@@ -52,6 +80,7 @@ Pro kameru se primárně použije tokenizovaný relativní snímek z entity_pict
 - app/ - kompletní HTML, CSS, JS, appinfo.json a PNG ikony.
 - app/core.js - validace, formátování, navigace, Luna a HA protokol.
 - app/app.js - vykreslení a konfigurace.
+- tools/setup.py, setup.html/js/css - dočasný konfigurátor na PC a volitelný SSAP inventář.
 - tools/build.py - deterministický IPK packager, pouze standardní Python 3; vytváří appinfo i packageinfo v odpovídajících cestách. Nevytváří postinst skripty ani služby.
 - tests/ - jednotkové testy, ověření balíčku a browser smoke test.
 
@@ -60,6 +89,7 @@ Sestavení (Windows: podle instalace může být místo python příkaz py):
 python tools/build.py
 node --test tests/core.test.js
 python tests/package_test.py
+python tests/setup_test.py
 ```
 Volitelně lze použít oficiální nástroj LG:
 ```sh
@@ -71,14 +101,14 @@ pip install playwright
 python -m playwright install chromium
 python tests/browser_test.py
 ```
-Žádné síťové spojení s televizí/HA se v testech neprovádí. Prohlížečový test simuluje PalmServiceBridge a WebSocket. V prostředí přípravy chyběl spustitelný Chromium, proto nebyl tento test vykonán do konce; jednotkové a balíčkové testy běžely. Pro použití vlastního Chromium nastavte proměnnou CHROMIUM_PATH.
+Žádné síťové spojení s televizí/HA se v testech neprovádí. Prohlížečový test simuluje PalmServiceBridge a WebSocket. V prostředí přípravy chyběl spustitelný Chromium, proto nebyl tento test vykonán do konce; jednotkové, balíčkové a testy lokálního konfiguračního serveru běžely. Pro použití vlastního Chromium nastavte proměnnou CHROMIUM_PATH.
 
 ## Zdroje a kompatibilita
 - LG Web Engine: https://webostv.developer.lge.com/develop/specifications/web-api-and-web-engine (webOS 6.x = Chromium 79). Nepoužíváme optional chaining, nullish coalescing, ES moduly, moderní frameworky ani externí CDN.
 - LG Application Manager: https://webostv.developer.lge.com/develop/references/application-manager
 - LG CLI: https://webostv.developer.lge.com/develop/tools/webos-tv-cli-dev-guide
 - LG app resources: https://webostv.developer.lge.com/develop/getting-started/app-resources
-- Home Helper: https://github.com/TheoGal/lg-homehelper
+- Home Helper: https://github.com/TheoGal/lg-homehelper (v1.2.2: app/app-inventory.js, settings-service/service.js)
 - HA API: https://developers.home-assistant.io/docs/api/websocket a https://developers.home-assistant.io/docs/api/rest/
 - HA kalendář: https://www.home-assistant.io/actions/calendar.get_events/
 - Formát IPK: https://github.com/webosbrew/webos-packager-plugin/blob/master/src/ipk.ts
