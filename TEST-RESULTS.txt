@@ -1,0 +1,23 @@
+✔ valid settings and default Czech apps (0.930536ms)
+✔ URL and ID validation (0.689196ms)
+✔ HA service targets only known domains (0.72513ms)
+✔ state formatting and no false on status (0.236241ms)
+✔ directional selection (0.189732ms)
+✔ app matching accents, ambiguities (0.35576ms)
+✔ Luna launch and errors (0.688506ms)
+✔ HA auth, request/response, events and disconnect (1.036113ms)
+✔ connection rejects invalid token and stops without retries (0.278515ms)
+✔ failed service and offline requests cannot report success (0.384222ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 169.334462
+/tmp/tmp0i2f_8hs/cz.macikm.myhometv_0.1.0_all.ipk f74e8cee5e1abdc1f165000da03c9a916f91cee2b50fe0c9bf289b9a0c9e9913
+/tmp/tmp0i2f_8hs/cz.macikm.myhometv_0.1.0_all.ipk f74e8cee5e1abdc1f165000da03c9a916f91cee2b50fe0c9bf289b9a0c9e9913
+IPK structure, descriptors and reproducible build OK: f74e8cee5e1abdc1f165000da03c9a916f91cee2b50fe0c9bf289b9a0c9e9913
+Browser smoke: not run, Chromium executable unavailable.
+Physical TV / HA: not tested.

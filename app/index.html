@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyHome TV</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <header>
+    <div class="brand"><div class="brandmark">⌂</div><span>myhome<span class="accent">tv</span></span></div>
+    <div class="clock"><strong id="clock">--:--</strong><span id="date"></span></div>
+    <div class="weather"><span id="weatherIcon" class="weather-icon">☀</span><div><strong id="outside">-- °C</strong><span id="weatherText">Počasí</span></div></div>
+    <button id="connection" class="status" data-page="settings">HA · nenastaveno</button>
+  </header>
+  <main id="main"></main>
+  <nav id="nav" aria-label="Navigace"></nav>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="dimmer"></div>
+</div>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
