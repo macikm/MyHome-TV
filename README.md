@@ -1,14 +1,14 @@
-# MyHome TV 0.1.2
+# MyHome TV 0.1.4
 
 Samostatný český launcher pro LG webOS TV, zejména LG 60UP80003LR (webOS 6.6.0-21, ARMv7).
 Nejde o přepis LG Home, firmware ani Home Helperu. Balíček je webová aplikace bez nativních binárek (Architecture: all), bez rootu, bez externího serveru a bez internetových knihoven. Home Assistant je volitelný.
 
-**Stav:** testovací vydání 0.1.2. Verze 0.1.0 a 0.1.1 byly spuštěny na cílové TV; nové funkce se musí ověřit na zařízení. Stav aplikací a volání HA jsou otestovány simulací; fyzická TV, skutečný HA, kompatibilita IPK s konkrétním firmwarem a skutečné ovládání Magic Remote se musí ověřit na zařízení. Nepředpokládejte, že jsou nainstalovány všechny streamovací služby.
+**Stav:** testovací vydání 0.1.4. Verze 0.1.3 (soukromá sestava s ikonami) a opravené ruční párování 0.1.2 byly ověřeny na cílové TV; nové funkce se musí ověřit na zařízení. Stav aplikací a volání HA jsou otestovány simulací; fyzická TV, skutečný HA, kompatibilita IPK s konkrétním firmwarem a skutečné ovládání Magic Remote se musí ověřit na zařízení. Nepředpokládejte, že jsou nainstalovány všechny streamovací služby.
 
 ## Rychlá instalace
 
 1. V běžícím Developer Mode otevřete webOS Dev Manager na PC.
-2. Vyberte televizi a nainstalujte `cz.macikm.myhometv_0.1.2_all.ipk` (Install / lokální soubor). Aplikaci otevřete ze seznamu aplikací.
+2. Vyberte televizi a nainstalujte `cz.macikm.myhometv_0.1.4_all.ipk` (Install / lokální soubor). Aplikaci otevřete ze seznamu aplikací.
 3. Nejdříve ověřte šipky, OK, návrat, kurzor, MyTuya a Atari 800 v Dalších aplikacích. Ověřte YouTube, Disney+ a Vstupy.
 4. V Nastavení → Aplikace zvolte Načíst aplikace z TV. Když skutečně vrátí seznam, doplní jednoznačně nalezené ID u prázdných hlavních dlaždic. Tlačítko Ověřit App ID použije oficiální getAppLoadStatus bez spouštění aplikací.
 5. Na webOS 6 může být přístup k seznamu aplikací odmítnut. V **Home Helper Settings** se pod názvy aplikací zobrazují jejich App ID. Zapište je do MyHome TV. V 0.1.1 je všech pět ID předvyplněno podle skutečné TV; všechny lze opravit. Prázdné původní položky se doplní při aktualizaci, vlastní ID se zachovají. Nastavení umožňuje také import JSON seznamu `[{"name":"Oneplay","id":"SKUTECNE.ID"}]` nebo objektu s `apps` / `launchPoints`. Používejte informace z vlastní TV, nikoli příklad doslovně.
@@ -25,26 +25,22 @@ Známé App ID:
 - Disney+: `com.disney.disneyplus-prod`
 - HDMI 1-3: `com.webos.app.hdmi1` až `com.webos.app.hdmi3` (ověřit)
 
-## Konfigurace z počítače (nové v 0.1.1)
+## PC konfigurátor 0.1.4 (Windows / Linux / macOS)
 
-Na PC rozbalte zdrojový ZIP nebo stáhněte repozitář. Není zapotřebí Node.js ani LG SDK. Python 3.9+ stačí pro přenos konfigurace (pro SSAP je potřeba volitelná knihovna websockets).
+Rozbalte konfigurátor, spusťte `tools/start-configurator.bat` ve Windows nebo `python3 tools/setup.py`. Pro vzdálené spuštění a SSAP inventář nainstalujte volitelnou knihovnu:
 
-1. V PowerShellu otevřete složku projektu a spusťte:
-   ```powershell
-   py tools/setup.py
-   ```
-   Na Linuxu/macOS: `python3 tools/setup.py`. Případně otevřete v prohlížeči http://127.0.0.1:8765. Pokud Windows Firewall zobrazí dotaz, dovolte přístup pouze pro privátní domácí síť. Není třeba otevírat port na routeru.
-2. V TV otevřete Nastavení → Počítač. Zadejte IP adresu **počítače** včetně portu 8765 a osmimístný kód z webové stránky. Pokud je automaticky zobrazená adresa nesprávná (VPN, více rozhraní), použijte IPv4 domácího síťového adaptéru. TV i PC musí být na stejné dostupné LAN.
-3. Zvolte Připojit a čekat. V prohlížeči se zobrazí stávající nastavení z TV bez HA tokenu a dostupné entity (je-li HA již připojen). Změňte seznam aplikací, domácnost, HA, kamery nebo kalendář.
-4. Volitelně v sekci Aplikace a ikony zadejte IP **televize** a klikněte Načíst aplikace a ikony. Pro tento krok nainstalujte:
-   ```powershell
-   py -m pip install "websockets>=12"
-   ```
-   Na TV potvrďte párování síťového ovladače LG. Čte se pouze seznam aplikací a ikon, žádné ovládací příkazy. Ikony vrácené jen jako chráněné lokální cesty může PC cesta nedokázat načíst; v tom případě zůstane textová dlaždice. Není nutné mít HA připojen.
-5. Odeslat konfiguraci do TV. TV ji převezme a uloží. PC nyní potvrzuje uložení až po potvrzení ze strany TV. Pokud potvrzení nedorazí, ověřte stav přímo na TV. Pokud jste právě zadávali první token HA, po připojení HA vytvořte nový přenos, aby se v prohlížeči nabídly dostupné entity.
-6. Ukončete server Ctrl+C nebo zavřením konzole. Nový kód vyvolá novou relaci.
+```sh
+python -m pip install -r tools/requirements.txt
+```
 
-Server přijímá konfiguraci pouze na loopback rozhraní PC v místním prohlížeči. Přenos do TV má náhodný osmimístný kód, desetiminutovou platnost, limit 8 chybných pokusů a je vázán na IP spárované TV. Konfigurace a nový token jsou jen v RAM a nepíší se do souboru. Existující token se z TV do PC nikdy neposílá; prázdné pole jej ponechá. Volbou Odpojit HA se odstraní token i URL. Přenos přes HTTP je **nešifrovaný**, proto výhradně v důvěryhodné lokální síti; jinak token zadejte přímo na TV. SSAP používá lokální samopodepsaný certifikát TV bez ověření proti veřejné CA, nepřipojuje se na veřejné adresy. Klíč párování se neukládá. Po použití konfigurátor vypněte.
+1. V místním prohlížeči zadejte IPv4 adresu TV a vyberte Připojit k TV. Volitelně lze adresu uložit do LocalStorage prohlížeče.
+2. Pokud LG vyžádá povolení vzdáleného ovládání, potvrďte ho. MyHome TV dostane parametry spuštění a zobrazí osmimístný kód. Kód zadejte na PC. Kód generuje TV a ověřuje jej lokálně; konfiguraci odešle až po správném kódu. Nezadávejte kód nikomu jinému.
+3. Pokud SSAP launch nebo předání parametrů firmware nepovolí, klikněte na Odpojit / nový kód, rozbalte Ruční připojení a v TV Nastavení → Počítač zadejte zobrazenou adresu PC a kód. Podporován je přesný Origin 6.6 `file://cz.macikm.myhometv-webos`.
+4. Nastavte aplikace, URL HA a případně token. Odešlete konfiguraci; potvrzení skutečného uložení přijde z TV. Editor zůstane otevřený a můžete ukládat opakovaně.
+5. Jakmile TV hlásí HA připojeno, klikněte na Načíst entity z Home Assistantu. TV aktualizuje seznam přes existující autentizované WebSocket spojení. Na PC se token z TV nikdy nepřenáší. Tlačítka Vybrat nabízejí hledání podle názvu i ID a filtr domény, současně lze ID psát ručně. Seznam je omezen na 2500 entit; výběr na prvních 250 výsledků dle filtru.
+6. Zůstaňte v Nastavení → Počítač během konfigurace. Odpojte se tlačítkem na TV nebo PC. Relace vyprší po 30 minutách od párování, posledního odeslání konfigurace nebo požadavku na entity; samotné automatické dotazy ji neprodlužují. Ukončete konfigurátor Ctrl+C.
+
+Párování z PC využívá SSAP přes WSS a lokální samopodepsaný certifikát televize bez ověření proti veřejné CA. Počáteční kód má platnost 10 minut, nejvýše 5 chybných PIN pokusů v obráceném režimu; běžná relace je vázána na IP a náhodný kód. PC UI je přístupné pouze z loopbacku. Konfigurace a nové tokeny jsou v RAM; existující token se neposílá z TV ani při potvrzení uložení. HTTP přenos není šifrovaný, používejte pouze důvěryhodnou lokální síť; citlivý token lze zadat přímo na TV. Žádné změny HA ani Home Helperu nejsou potřeba. Funkce vzdáleného spuštění a vzhled PC editoru ještě vyžadují praktické ověření na cílové TV.
 
 ## Opravy pro LG webOS 6 (0.1.2)
 
@@ -57,14 +53,15 @@ Na LG 60UP80003LR bylo ověřeno, že shell v Developer Mode má přístup k sez
    ```sh
    sh /media/developer/apps/usr/palm/applications/cz.macikm.myhometv/import-icons.sh
    ```
+   Pokud zápis do adresáře není povolen, zkopírujte skript do /tmp a spusťte jej odtud. Vzniklý /tmp/local-icons.js lze přes Dev Manager stáhnout a soukromě přidat do app/ před sestavením.
 3. Skript přečte seznam a skutečné bitmapové ikony z Home Helper Settings, nic neodesílá po síti, nemění Home Helper ani HA. V adresáři MyHome TV atomicky vytvoří pouze local-icons.js. Výchozí cache nesmí být zaměňována za skutečné globální nastavení aplikace.
 4. MyHome TV úplně ukončete a znovu spusťte (pouhé Home může vyvolat relaunch bez načtení nových souborů). Aplikace načte místní soubor a uloží ikony do LocalStorage. Pokud skript vypíše odmítnutí oprávnění k zápisu, pošlete chybové hlášení; na konkrétním firmware jsme právo zápisu do adresáře zatím neověřili. Nevyžaduje se root.
 
-PC konfigurátor 0.1.2 používá jednoduchý text/plain JSON požadavek přes XMLHttpRequest, záložní Fetch, server povoluje výhradně původ null / file:// na TV API, a párovací požadavky jsou opakovatelné ze stejné TV. Při chybě televize zobrazí HTTP status nebo síť/CORS diagnostiku. Konzole PC zobrazí metodu, cestu, HTTP status a Origin bez kódu či tokenu. Před testem ukončete starý PC konfigurátor 0.1.1 a spusťte nový; jinak nové TV požadavky text/plain odmítne. Po přenosu konfigurace TV potvrzuje skutečné uložení. Tento nový postup ještě vyžaduje praktický test na TV.
+Kompatibilní ruční režim používá jednoduchý text/plain JSON požadavek přes XMLHttpRequest, záložní Fetch, server povoluje na TV API jen známé původy webOS včetně přesného ID MyHome TV, a párovací požadavky jsou opakovatelné ze stejné TV. Při chybě televize zobrazí HTTP status nebo síť/CORS diagnostiku. Konzole PC zobrazí metodu, cestu, HTTP status a Origin bez kódu či tokenu. Před testem ukončete starý PC konfigurátor 0.1.1 a spusťte nový; jinak nové TV požadavky text/plain odmítne. Po přenosu konfigurace TV potvrzuje skutečné uložení.
 
 ## Ikony a seznam aplikací
 
-Nastavení → Aplikace → Načíst aplikace z TV bez místního importu nejprve zkouší číst inventář již existujícího Home Helper Settings 1.2.2 přes jeho Luna službu. Pokud to firmware umožní, načte i originální bitmapové ikony z cache helperu. Není-li služba přístupná mezi balíčky nebo pokud seznam ještě není připravený, zkouší se původní Luna API. Na webOS 6 může být přístup odmítnut u obou metod. Použijte pak SSAP přes konfigurátor na PC; při první registraci se musí povolit Network / LG Connect Apps a potvrdit dialog na TV. Ikony jsou uloženy do omezené lokální cache (PNG/JPEG/WebP, celkem maximálně cca 1,8 MB dat); neplatné a chybějící ikony mají textovou náhradu. Firmware může odmítnout přístup k některým ikonám. Neobsahujeme žádné předem zabalené ikony streamovacích služeb.
+Nastavení → Aplikace → Načíst aplikace z TV bez místního importu nejprve zkouší číst inventář již existujícího Home Helper Settings 1.2.2 přes jeho Luna službu. Pokud to firmware umožní, načte i originální bitmapové ikony z cache helperu. Není-li služba přístupná mezi balíčky nebo pokud seznam ještě není připravený, zkouší se původní Luna API. Na webOS 6 může být přístup odmítnut u obou metod. Použijte pak SSAP přes konfigurátor na PC; při první registraci se musí povolit Network / LG Connect Apps a potvrdit dialog na TV. Ikony jsou uloženy do omezené lokální cache (PNG/JPEG/WebP, celkem maximálně cca 1,8 MB dat); neplatné a chybějící ikony mají textovou náhradu. Firmware může odmítnout přístup k některým ikonám. Ve veřejných zdrojích nejsou žádné předem zabalené ikony streamovacích služeb. Soukromá sestava pro vlastní TV může obsahovat vlastní export local-icons.js; při aktualizaci se uložené ikony zachovávají.
 
 ## Připojení Home Assistantu
 

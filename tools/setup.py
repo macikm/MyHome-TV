@@ -11,28 +11,40 @@ def private_ip(value):
     if not any(ip in ipaddress.IPv4Network(n) for n in ('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16','169.254.0.0/16')):
         raise ValueError('Použij lokální IPv4 adresu televize.')
     return str(ip)
-def lan_ip():
+def lan_ip(host='192.0.2.1'):
     try:
         with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as s:
-            s.connect(('192.0.2.1',9));return s.getsockname()[0]
+            s.connect((host,9));return s.getsockname()[0]
     except OSError:return '127.0.0.1'
-def ssap_inventory(host):
+def ssap_request(host,launch_params=None):
     host=private_ip(host)
     try: from websockets.sync.client import connect
     except ImportError: raise RuntimeError('Nainstaluj knihovnu: python -m pip install "websockets>=12"')
     # Only the specified local TV, whose self-signed certificate is not trusted by public CAs.
-    # No key is reused or persisted, and no TV control permissions are requested.
+    # No key is reused or persisted; launch requests ask only for app-launch permissions.
     ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT);ctx.check_hostname=False;ctx.verify_mode=ssl.CERT_NONE
     import inspect
     options={'ssl':ctx,'open_timeout':5,'close_timeout':2,'max_size':2_000_000}
     if 'proxy' in inspect.signature(connect).parameters:options['proxy']=None
     with connect('wss://'+host+':3001',**options) as ws:
-        ws.send(json.dumps({'type':'register','id':'register','payload':{'pairingType':'PROMPT','forcePairing':False,'manifest':{'manifestVersion':1,'appVersion':'1.1','permissions':['READ_INSTALLED_APPS','READ_APP_STATUS','READ_RUNNING_APPS','READ_INPUT_DEVICE_LIST']}}}))
+        ws.send(json.dumps({'type':'register','id':'register','payload':{'pairingType':'PROMPT','forcePairing':False,'manifest':{'manifestVersion':1,'appVersion':'1.1','permissions':['LAUNCH','LAUNCH_WEBAPP','APP_TO_APP'] if launch_params is not None else ['READ_INSTALLED_APPS','READ_APP_STATUS','READ_RUNNING_APPS','READ_INPUT_DEVICE_LIST']}}}))
         deadline=time.monotonic()+45
         while True:
             msg=json.loads(ws.recv(timeout=max(.1,deadline-time.monotonic())))
             if msg.get('type')=='registered':break
             if msg.get('type')=='error' or time.monotonic()>deadline:raise RuntimeError('TV párování odmítla nebo vypršelo.')
+        if launch_params is not None:
+            for i,uri in enumerate(('system.launcher/launch','com.webos.applicationManager/launch')):
+                rid='launch'+str(i)
+                ws.send(json.dumps({'type':'request','id':rid,'uri':'ssap://'+uri,'payload':{'id':'cz.macikm.myhometv','params':launch_params}}))
+                deadline=time.monotonic()+10
+                while True:
+                    msg=json.loads(ws.recv(timeout=max(.1,deadline-time.monotonic())))
+                    if msg.get('id')==rid:
+                        if msg.get('type')=='response' and msg.get('payload',{}).get('returnValue'):return
+                        break
+                    if time.monotonic()>deadline:raise RuntimeError('TV nepotvrdila spuštění.')
+            raise RuntimeError('TV odmítla vzdálené spuštění MyHome TV. Použij ruční párování.')
         ws.send(json.dumps({'type':'request','id':'apps','uri':'ssap://com.webos.applicationManager/listLaunchPoints','payload':{}}))
         deadline=time.monotonic()+10
         while True:
@@ -51,6 +63,8 @@ def ssap_inventory(host):
             apps=msg.get('payload',{}).get('apps')
         if not isinstance(apps,list):raise RuntimeError('TV seznam aplikací nepovolila.')
     return apps
+def ssap_inventory(host):return ssap_request(host)
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):return None
 def icon_data(host,app):
@@ -88,47 +102,110 @@ def inventory(host):
         except (ValueError,OSError):d=''
         if d and total+len(d)<=1_800_000:icons[a['id']]=d;total+=len(d)
     return {'catalog':catalog,'icons':icons}
+IDLE=1800
+PAIR_TTL=600
+TV_PATHS=('/tv/pair','/tv/poll','/tv/ack','/tv/offer','/tv/reject','/tv/entities','/tv/disconnect')
+TV_ORIGINS=(None,'null','file://','file://cz.macikm.myhometv-webos')
 class Session:
     def __init__(self,now=time.monotonic):
         self.now=now;self.lock=threading.RLock();self.reset()
     def reset(self):
         with self.lock:
-            self.code=f'{secrets.randbelow(100_000_000):08d}';self.expires=self.now()+600;self.peer=None;self.config=None;self.entities=[];self.pending=None;self.receipt=None;self.sent=False;self.failures=0
+            self.code=f'{secrets.randbelow(100_000_000):08d}';self.expires=self.now()+PAIR_TTL
+            self.peer=None;self.config=None;self.entities=[];self.pending=None;self.receipt=None;self.sent=False;self.failures=0
+            self.lastReceipt=None;self.lastRefresh=None;self.saveError='';self.refreshId=None;self.entityError='';self.entityRev=0;self.reverse=None
+    def touch(self):self.expires=self.now()+IDLE
+    def alive(self):
+        if self.now()>self.expires or self.failures>=8:raise PermissionError('Relace skončila.')
     def verify(self,code,peer):
-        if self.now()>self.expires or self.failures>=8 or self.sent:raise PermissionError('Relace skončila.')
+        self.alive()
+        if self.peer and self.peer!=peer:raise PermissionError('Relace patří jiné TV.')
         if not isinstance(code,str) or not hmac.compare_digest(code,self.code):
             self.failures+=1;raise PermissionError('Nesprávný kód.')
-        if self.peer and self.peer!=peer:raise PermissionError('Relace patří jiné TV.')
+    def start_reverse(self,host):
+        with self.lock:
+            if self.peer and self.now()<=self.expires:raise PermissionError('Nejprve odpoj stávající TV.')
+            self.reset()
+            nonce=secrets.token_hex(24)
+            self.reverse={'host':private_ip(host),'nonce':nonce,'offered':False,'pin':None,'attempts':0,'error':''}
+            return nonce
+    def offer(self,body,peer):
+        with self.lock:
+            self.alive();r=self.reverse
+            if not r or r['host']!=peer or body.get('nonce')!=r['nonce'] or (r['attempts']>=5 and not r['pin']):raise PermissionError('Párování vypršelo nebo není povoleno.')
+            r['offered']=True
+            return {'ok':True,'pin':r['pin'],'code':self.code if r['pin'] else None}
+    def confirm(self,pin):
+        with self.lock:
+            self.alive();r=self.reverse
+            if not r or not r['offered'] or r['pin'] or r['attempts']>=5 or self.peer:raise PermissionError('TV ještě nečeká na kód, nebo již probíhá ověření.')
+            if not isinstance(pin,str) or len(pin)!=8 or not pin.isascii() or not pin.isdigit():raise ValueError('Zadej 8 číslic z TV.')
+            r['pin']=pin;r['error']='';r['attempts']+=1
+            return {'ok':True}
+    def reject(self,body,peer):
+        with self.lock:
+            self.offer(body,peer);self.reverse['pin']=None;self.reverse['error']='Nesprávný kód z TV.'
+            return {'ok':True}
     def pair(self,body,peer):
         with self.lock:
             self.verify(body.get('code'),peer)
-            if self.peer:return {'ok':True} # identical peer/code retry after a lost response
+            if self.peer:return {'ok':True}
+            if self.reverse and (peer!=self.reverse['host'] or body.get('nonce')!=self.reverse['nonce'] or not self.reverse['pin']):raise PermissionError('Neplatné párování.')
             cfg=body.get('config')
             if not isinstance(cfg,dict):raise ValueError('Neplatná konfigurace.')
             self.config={k:v for k,v in cfg.items() if k in KEYS and k not in ('token','clearToken')}
-            self.entities=body.get('entities',[])[:2500] if isinstance(body.get('entities'),list) else []
-            self.peer=peer;return {'ok':True}
+            self.entities=self.clean_entities(body.get('entities'));self.entityRev+=1
+            self.peer=peer;self.reverse=None;self.touch();return {'ok':True}
+    @staticmethod
+    def clean_entities(items):
+        if not isinstance(items,list):return []
+        return [{'id':x['id'][:200],'name':str(x.get('name') or x['id'])[:150]} for x in items[:2500] if isinstance(x,dict) and isinstance(x.get('id'),str)]
     def poll(self,body,peer):
         with self.lock:
             self.verify(body.get('code'),peer)
             if not self.peer:raise PermissionError('TV není spárovaná.')
-            if self.pending is None:return {'ok':True}
-            return {'ok':True,'config':self.pending,'receipt':self.receipt}
+            return {'ok':True,'config':self.pending,'receipt':self.receipt,'refresh':self.refreshId}
     def ack(self,body,peer):
         with self.lock:
             self.verify(body.get('code'),peer)
+            if self.peer and self.lastReceipt and body.get('receipt')==self.lastReceipt:return {'ok':True}
             if not self.peer or not self.receipt or body.get('receipt')!=self.receipt:raise PermissionError('Neplatné potvrzení.')
-            self.pending=None;self.receipt=None;self.config=None;self.entities=[];self.sent=True
+            self.lastReceipt=self.receipt;self.saveError=str(body.get('error') or '')[:250];self.sent=not self.saveError
+            if self.sent and isinstance(body.get('config'),dict):
+                self.config={k:v for k,v in body['config'].items() if k in KEYS and k not in ('token','clearToken')}
+            self.pending=None;self.receipt=None
             return {'ok':True}
+    def refresh(self):
+        with self.lock:
+            self.alive()
+            if not self.peer:raise PermissionError('TV není spárovaná.')
+            if self.refreshId:raise PermissionError('Načítání již probíhá.')
+            self.refreshId=secrets.token_hex(16);self.entityError='';self.touch();return {'ok':True}
+    def receive_entities(self,body,peer):
+        with self.lock:
+            self.verify(body.get('code'),peer)
+            if self.peer and self.lastRefresh and body.get('refresh')==self.lastRefresh:return {'ok':True}
+            if not self.peer or not self.refreshId or body.get('refresh')!=self.refreshId:raise PermissionError('Neplatný požadavek na entity.')
+            self.entityError=str(body.get('error') or '')[:250]
+            if not self.entityError:self.entities=self.clean_entities(body.get('entities'));self.entityRev+=1
+            self.lastRefresh=self.refreshId;self.refreshId=None;return {'ok':True}
+    def disconnect(self,body,peer):
+        with self.lock:
+            self.verify(body.get('code'),peer)
+            if not self.peer:raise PermissionError('TV není spárovaná.')
+            self.reset();return {'ok':True}
     def local(self):
         with self.lock:
-            if self.now()>self.expires and not self.sent:self.config=None;self.entities=[];self.pending=None
-            return {'code':self.code,'seconds':max(0,int(self.expires-self.now())),'paired':bool(self.peer),'sent':self.sent,'queued':self.pending is not None,'tv':self.peer,'config':self.config,'entities':self.entities}
+            if self.now()>self.expires:
+                self.config=None;self.entities=[];self.pending=None;self.peer=None;self.receipt=None;self.reverse=None;self.refreshId=None;self.sent=False
+            r=self.reverse
+            return {'code':self.code,'seconds':max(0,int(self.expires-self.now())),'paired':bool(self.peer),'sent':self.sent,'queued':self.pending is not None,'tv':self.peer,'config':self.config,'entities':self.entities,'entityRev':self.entityRev,'refreshing':bool(self.refreshId),'entityError':self.entityError,'saveError':self.saveError,'reverse':{'offered':r['offered'],'waiting':bool(r['pin']),'error':r['error'],'host':r['host']} if r else None}
     def queue(self,data):
         with self.lock:
-            if not self.peer or self.now()>self.expires or self.sent or self.pending is not None:raise PermissionError('TV není spárovaná nebo relace skončila.')
+            self.alive()
+            if not self.peer or self.pending is not None:raise PermissionError('TV není spárovaná nebo již probíhá ukládání.')
             if not isinstance(data,dict):raise ValueError('Neplatná konfigurace.')
-            self.pending={k:v for k,v in data.items() if k in KEYS};self.receipt=secrets.token_hex(16);return {'ok':True}
+            self.pending={k:v for k,v in data.items() if k in KEYS};self.receipt=secrets.token_hex(16);self.sent=False;self.saveError='';self.touch();return {'ok':True}
 class Server(ThreadingHTTPServer):
     daemon_threads=True
     def __init__(self,addr,session):super().__init__(addr,Handler);self.session=session
@@ -140,7 +217,7 @@ class Handler(BaseHTTPRequestHandler):
         port=self.server.server_port
         return self.client_address[0]=='127.0.0.1' and host in ('localhost:'+str(port),'127.0.0.1:'+str(port)) and origin in (None,'http://'+host)
     def tv(self):
-        return self.headers.get('Origin') in (None,'null','file://') and self.path in ('/tv/pair','/tv/poll','/tv/ack')
+        return self.headers.get('Origin') in TV_ORIGINS and self.path in TV_PATHS
     def send_data(self,status,data,mime='application/json',cors=False):
         if mime=='application/json':data=json.dumps(data,ensure_ascii=False).encode()
         self.send_response(status);self.send_header('Content-Type',mime+'; charset=utf-8');self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff')
@@ -173,6 +250,21 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/tv/pair' and tv:r=s.pair(body,self.client_address[0])
             elif self.path=='/tv/poll' and tv:r=s.poll(body,self.client_address[0])
             elif self.path=='/tv/ack' and tv:r=s.ack(body,self.client_address[0])
+            elif self.path=='/tv/offer' and tv:r=s.offer(body,self.client_address[0])
+            elif self.path=='/tv/reject' and tv:r=s.reject(body,self.client_address[0])
+            elif self.path=='/tv/entities' and tv:r=s.receive_entities(body,self.client_address[0])
+            elif self.path=='/tv/disconnect' and tv:r=s.disconnect(body,self.client_address[0])
+            elif self.path=='/api/confirm' and not tv:r=s.confirm(body.get('pin'))
+            elif self.path=='/api/refresh' and not tv:r=s.refresh()
+            elif self.path=='/api/reverse' and not tv:
+                host=private_ip(body.get('host',''));nonce=s.start_reverse(host)
+                try:
+                    ssap_request(host,{'myhomePC':{'url':'http://'+lan_ip(host)+':'+str(self.server.server_port),'nonce':nonce}})
+                except Exception:
+                    with s.lock:
+                        if s.reverse and s.reverse['nonce']==nonce:s.reset()
+                    raise
+                r={'ok':True}
             elif self.path=='/api/reset' and not tv:s.reset();r={'ok':True}
             elif self.path=='/api/send' and not tv:r=s.queue(body)
             elif self.path=='/api/scan' and not tv:r=inventory(body.get('host',''))
