@@ -1,32 +1,38 @@
-✔ valid settings and default Czech apps (0.988171ms)
-✔ URL and ID validation (0.643148ms)
-✔ HA service targets only known domains (0.795074ms)
-✔ state formatting and no false on status (0.236732ms)
-✔ directional selection (0.191536ms)
-✔ app matching accents, ambiguities (0.38947ms)
-✔ Luna launch and errors (0.632833ms)
-✔ HA auth, request/response, events and disconnect (0.804669ms)
-✔ connection rejects invalid token and stops without retries (0.28203ms)
-✔ failed service and offline requests cannot report success (0.376661ms)
-✔ 0.1.1 migration initializes checked app IDs without overwriting custom values (0.395129ms)
-✔ PC config preserves existing token and permits explicit disconnect; sanitize icons (0.780172ms)
-✔ PC host validation rejects public or deceptive names (2.015325ms)
-✔ Home Helper list and icon via its own exposed service (0.73188ms)
-ℹ tests 14
+✔ valid settings and default Czech apps (1.065144ms)
+✔ URL and ID validation (0.656927ms)
+✔ HA service targets only known domains (0.73952ms)
+✔ state formatting and no false on status (0.743586ms)
+✔ directional selection (0.2219ms)
+✔ app matching accents, ambiguities (0.327538ms)
+✔ Luna launch and errors (0.545201ms)
+✔ HA auth, request/response, events and disconnect (1.375756ms)
+✔ connection rejects invalid token and stops without retries (0.360596ms)
+✔ failed service and offline requests cannot report success (0.408046ms)
+✔ 0.1.1 migration initializes checked app IDs without overwriting custom values (0.403981ms)
+✔ PC config preserves existing token and permits explicit disconnect; sanitize icons (0.936422ms)
+✔ PC host validation rejects public or deceptive names (0.407396ms)
+✔ Home Helper list and icon via its own exposed service (0.58558ms)
+✔ PC transport uses simple XHR and surfaces HTTP error without retry (0.345604ms)
+✔ XHR network error falls back to simple Fetch (0.38317ms)
+ℹ tests 16
 ℹ suites 0
-ℹ pass 14
+ℹ pass 16
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 153.706859
-.....
+ℹ duration_ms 199.839468
+.TV POST /tv/pair 200 origin='file://'
+TV POST /tv/pair 200 origin='null'
+TV POST /tv/ack 200 origin='null'
+....
 ----------------------------------------------------------------------
-Ran 5 tests in 0.511s
+Ran 5 tests in 0.515s
 
 OK
-/tmp/tmpedv8pv7t/cz.macikm.myhometv_0.1.1_all.ipk a948cadca8f88c50296d309c56ab75cf9ab438a44f0e7b3a98842ce9d7ad78cb
-/tmp/tmpedv8pv7t/cz.macikm.myhometv_0.1.1_all.ipk a948cadca8f88c50296d309c56ab75cf9ab438a44f0e7b3a98842ce9d7ad78cb
-IPK structure, descriptors and reproducible build OK: a948cadca8f88c50296d309c56ab75cf9ab438a44f0e7b3a98842ce9d7ad78cb
+Shell import: mock Home Helper data written as valid local JS.
+/tmp/tmp27xicbmj/cz.macikm.myhometv_0.1.2_all.ipk 091a542e7b0cbd3359da7a02d3c163df38f9d0dee858b041f4654114fd4f3ff4
+/tmp/tmp27xicbmj/cz.macikm.myhometv_0.1.2_all.ipk 091a542e7b0cbd3359da7a02d3c163df38f9d0dee858b041f4654114fd4f3ff4
+IPK structure, descriptors and reproducible build OK: 091a542e7b0cbd3359da7a02d3c163df38f9d0dee858b041f4654114fd4f3ff4
 Browser smoke: not run, Chromium executable unavailable.
-Physical TV / HA: 0.1.0 launched; 0.1.1 hardware not tested.
+Physical TV: 0.1.0/0.1.1 tested by user; 0.1.2 not yet tested on device.

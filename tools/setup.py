@@ -93,7 +93,7 @@ class Session:
         self.now=now;self.lock=threading.RLock();self.reset()
     def reset(self):
         with self.lock:
-            self.code=f'{secrets.randbelow(100_000_000):08d}';self.expires=self.now()+600;self.peer=None;self.config=None;self.entities=[];self.pending=None;self.sent=False;self.failures=0
+            self.code=f'{secrets.randbelow(100_000_000):08d}';self.expires=self.now()+600;self.peer=None;self.config=None;self.entities=[];self.pending=None;self.receipt=None;self.sent=False;self.failures=0
     def verify(self,code,peer):
         if self.now()>self.expires or self.failures>=8 or self.sent:raise PermissionError('Relace skončila.')
         if not isinstance(code,str) or not hmac.compare_digest(code,self.code):
@@ -102,7 +102,7 @@ class Session:
     def pair(self,body,peer):
         with self.lock:
             self.verify(body.get('code'),peer)
-            if self.peer:raise PermissionError('TV už je spárovaná.')
+            if self.peer:return {'ok':True} # identical peer/code retry after a lost response
             cfg=body.get('config')
             if not isinstance(cfg,dict):raise ValueError('Neplatná konfigurace.')
             self.config={k:v for k,v in cfg.items() if k in KEYS and k not in ('token','clearToken')}
@@ -113,8 +113,13 @@ class Session:
             self.verify(body.get('code'),peer)
             if not self.peer:raise PermissionError('TV není spárovaná.')
             if self.pending is None:return {'ok':True}
-            payload=self.pending;self.pending=None;self.config=None;self.entities=[];self.sent=True
-            return {'ok':True,'config':payload}
+            return {'ok':True,'config':self.pending,'receipt':self.receipt}
+    def ack(self,body,peer):
+        with self.lock:
+            self.verify(body.get('code'),peer)
+            if not self.peer or not self.receipt or body.get('receipt')!=self.receipt:raise PermissionError('Neplatné potvrzení.')
+            self.pending=None;self.receipt=None;self.config=None;self.entities=[];self.sent=True
+            return {'ok':True}
     def local(self):
         with self.lock:
             if self.now()>self.expires and not self.sent:self.config=None;self.entities=[];self.pending=None
@@ -123,7 +128,7 @@ class Session:
         with self.lock:
             if not self.peer or self.now()>self.expires or self.sent or self.pending is not None:raise PermissionError('TV není spárovaná nebo relace skončila.')
             if not isinstance(data,dict):raise ValueError('Neplatná konfigurace.')
-            self.pending={k:v for k,v in data.items() if k in KEYS};return {'ok':True}
+            self.pending={k:v for k,v in data.items() if k in KEYS};self.receipt=secrets.token_hex(16);return {'ok':True}
 class Server(ThreadingHTTPServer):
     daemon_threads=True
     def __init__(self,addr,session):super().__init__(addr,Handler);self.session=session
@@ -135,13 +140,15 @@ class Handler(BaseHTTPRequestHandler):
         port=self.server.server_port
         return self.client_address[0]=='127.0.0.1' and host in ('localhost:'+str(port),'127.0.0.1:'+str(port)) and origin in (None,'http://'+host)
     def tv(self):
-        return self.headers.get('Origin') in (None,'null') and self.path in ('/tv/pair','/tv/poll')
+        return self.headers.get('Origin') in (None,'null','file://') and self.path in ('/tv/pair','/tv/poll','/tv/ack')
     def send_data(self,status,data,mime='application/json',cors=False):
         if mime=='application/json':data=json.dumps(data,ensure_ascii=False).encode()
         self.send_response(status);self.send_header('Content-Type',mime+'; charset=utf-8');self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff')
-        if cors:self.send_header('Access-Control-Allow-Origin','null');self.send_header('Access-Control-Allow-Methods','POST, OPTIONS');self.send_header('Access-Control-Allow-Headers','Content-Type');self.send_header('Access-Control-Allow-Private-Network','true')
+        if cors:self.send_header('Access-Control-Allow-Origin',self.headers.get('Origin') or 'null');self.send_header('Access-Control-Allow-Methods','POST, OPTIONS');self.send_header('Access-Control-Allow-Headers','Content-Type');self.send_header('Access-Control-Allow-Private-Network','true')
         else:self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'")
         self.end_headers();self.wfile.write(data)
+        if self.path in ('/tv/pair','/tv/poll','/tv/ack') and (self.path!='/tv/poll' or status!=200):
+            print('TV '+self.command+' '+self.path+' '+str(status)+' origin='+repr(self.headers.get('Origin'))[:80],flush=True)
     def do_OPTIONS(self):
         if self.tv():self.send_data(200,{},cors=True)
         else:self.send_data(403,{'error':'Zakázáno'})
@@ -156,7 +163,8 @@ class Handler(BaseHTTPRequestHandler):
         tv=self.tv()
         if not tv and not self.local():self.send_data(403,{'error':'Zakázáno'});return
         try:
-            if self.headers.get('Content-Type','').split(';')[0]!='application/json':raise ValueError('Očekávám JSON.')
+            ctype=self.headers.get('Content-Type','').split(';')[0].strip().lower()
+            if ctype!='application/json' and not (tv and ctype=='text/plain'):raise ValueError('Očekávám JSON.')
             n=int(self.headers.get('Content-Length','0'))
             if not 0<n<=LIMIT:raise ValueError('Příliš velká data.')
             self.connection.settimeout(15);body=json.loads(self.rfile.read(n))
@@ -164,6 +172,7 @@ class Handler(BaseHTTPRequestHandler):
             s=self.server.session
             if self.path=='/tv/pair' and tv:r=s.pair(body,self.client_address[0])
             elif self.path=='/tv/poll' and tv:r=s.poll(body,self.client_address[0])
+            elif self.path=='/tv/ack' and tv:r=s.ack(body,self.client_address[0])
             elif self.path=='/api/reset' and not tv:s.reset();r={'ok':True}
             elif self.path=='/api/send' and not tv:r=s.queue(body)
             elif self.path=='/api/scan' and not tv:r=inventory(body.get('host',''))

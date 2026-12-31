@@ -10,7 +10,10 @@ class SessionTests(unittest.TestCase):
         self.assertEqual(s.poll({'code':code},'192.168.1.2'),{'ok':True})
         with self.assertRaises(PermissionError):s.poll({'code':code},'192.168.1.3')
         s.queue({'token':'new','apps':[{'name':'one','id':'voyo.cz'}]})
-        self.assertEqual(s.poll({'code':code},'192.168.1.2')['config']['token'],'new')
+        delivery=s.poll({'code':code},'192.168.1.2')
+        self.assertEqual(delivery['config']['token'],'new')
+        self.assertEqual(s.poll({'code':code},'192.168.1.2'),delivery)
+        s.ack({'code':code,'receipt':delivery['receipt']},'192.168.1.2')
         self.assertIsNone(s.local()['config']);self.assertIsNone(s.pending)
         with self.assertRaises(PermissionError):s.poll({'code':code},'192.168.1.2')
     def test_expiry_and_rate_limit(self):
@@ -33,16 +36,18 @@ class SessionTests(unittest.TestCase):
     def test_http_pair_and_csrf(self):
         s=m.Session();server=m.Server(('127.0.0.1',0),s);threading.Thread(target=server.serve_forever,daemon=True).start()
         url='http://127.0.0.1:'+str(server.server_port)
-        def post(path,data,origin=None):
-            h={'Content-Type':'application/json'}
+        def post(path,data,origin=None,ctype='application/json'):
+            h={'Content-Type':ctype}
             if origin is not None:h['Origin']=origin
             return urllib.request.urlopen(urllib.request.Request(url+path,data=json.dumps(data).encode(),headers=h),timeout=3)
         try:
             self.assertEqual(urllib.request.urlopen(url+'/').status,200)
             with self.assertRaises(urllib.error.HTTPError) as e:post('/api/reset',{},'https://evil.test')
             self.assertEqual(e.exception.code,403)
+            with post('/tv/pair',{'code':s.code,'config':{'apps':[]}},'file://','text/plain;charset=UTF-8') as r:self.assertEqual(r.headers['Access-Control-Allow-Origin'],'file://')
             with post('/tv/pair',{'code':s.code,'config':{'apps':[]}},'null') as r:self.assertEqual(r.headers['Access-Control-Allow-Origin'],'null')
             with post('/api/send',{'apps':[]},url) as r:self.assertEqual(r.status,200)
-            with post('/tv/poll',{'code':s.code},'null') as r:self.assertEqual(json.load(r)['config'],{'apps':[]})
+            with post('/tv/poll',{'code':s.code},'null') as r:delivery=json.load(r);self.assertEqual(delivery['config'],{'apps':[]})
+            with post('/tv/ack',{'code':s.code,'receipt':delivery['receipt']},'null') as r:self.assertEqual(r.status,200)
         finally:server.shutdown();server.server_close()
 if __name__=='__main__':unittest.main()

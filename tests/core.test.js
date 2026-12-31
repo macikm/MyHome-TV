@@ -27,3 +27,11 @@ test('Home Helper list and icon via its own exposed service',async()=>{
  global.PalmServiceBridge=class{call(uri,json){if(uri.endsWith('/listApps')){assert.ok(uri.includes('homehelper.settings.service'));this.onservicecallback(JSON.stringify({returnValue:true,apps:[{id:'voyo.cz',icon:'icon-'+'a'.repeat(40)}]}));}else{assert.ok(uri.endsWith('/icon'));this.onservicecallback('{"returnValue":true,"data":"data:image/png;base64,AAAA"}');}}cancel(){}};
  assert.equal((await C.listApps())[0].id,'voyo.cz');assert.equal(await C.helperIcon('icon-'+'a'.repeat(40)),'data:image/png;base64,AAAA');await assert.rejects(C.helperIcon('../bad'));delete global.PalmServiceBridge;
 });
+test('PC transport uses simple XHR and surfaces HTTP error without retry',async()=>{
+ global.XMLHttpRequest=class{open(method,url){assert.equal(method,'POST');assert.ok(url.endsWith('/tv/pair'));}setRequestHeader(k,v){assert.equal(v,'text/plain;charset=UTF-8');}send(){this.status=403;this.responseText='{"error":"Nesprávný kód."}';this.onload();}};
+ await assert.rejects(C.pcRequest('http://10.0.0.50:8765/tv/pair',{code:'12345678'}),/PC HTTP 403.*Nesprávný kód/);delete global.XMLHttpRequest;
+});
+test('XHR network error falls back to simple Fetch',async()=>{
+ global.XMLHttpRequest=class{open(){}setRequestHeader(){}send(){this.status=0;this.onerror();}};
+ const old=global.fetch;global.fetch=async (url,opt)=>{assert.equal(opt.headers['Content-Type'],'text/plain;charset=UTF-8');return{status:200,text:async()=>'{"ok":true}'};};try{assert.deepEqual(await C.pcRequest('http://10.0.0.50/tv/pair',{}),{ok:true});}finally{delete global.XMLHttpRequest;global.fetch=old;}
+});
